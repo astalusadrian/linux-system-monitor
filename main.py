@@ -12,28 +12,30 @@ def get_system_info():
 
 def get_cpu_info():
     return {
-        "CPU Count": psutil.cpu_count(),
-        "CPU Usage (%)": psutil.cpu_percent(),
-        "CPU Frequency (MHz)": psutil.cpu_freq()[0],
+        "CPU Model": platform.processor(),
+        "Total CPU Count": psutil.cpu_count(),
+        "Physical CPU Count": psutil.cpu_count(logical=False),
+        "CPU Usage (%)": str(psutil.cpu_percent(interval=1)) + "%",
+        "CPU Frequency (MHz)": str(psutil.cpu_freq().current) + " MHz",
     }
 
 def get_memory_info():
     mem_data = psutil.virtual_memory()
     return {
-        "Total": mem_data[0],
-        "Available": mem_data[1],
-        "Percent": mem_data[2],
-        "Used": mem_data[3],
-        "Free": mem_data[4]
+        "Total": format(mem_data.total / 1000**3, ".2f") + " GB",
+        "Available": format(mem_data.available / 1000**3, ".2f") + " GB",
+        "Percent": str(mem_data.percent) + "%",
+        "Used": format(mem_data.used / 1000**3, ".2f") + " GB",
+        "Free": format(mem_data.free / 1000**3, ".2f") + " GB"
     }
 
 def get_disk_info():
     disk_data = psutil.disk_usage('/')
     return {
-        "Total": disk_data[0],
-        "Used": disk_data[1],
-        "Free": disk_data[2],
-        "Percent": disk_data[3]
+        "Total": format(disk_data.total / 1000**3, ".2f") + " GB",
+        "Used": format(disk_data.used / 1000**3, ".2f") + " GB",
+        "Free": format(disk_data.free / 1000**3, ".2f") + " GB",
+        "Percent": str(disk_data.percent) + "%"
     }
 
 
@@ -58,3 +60,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
