@@ -1,6 +1,9 @@
 import platform
 import psutil
 import time  
+import subprocess
+
+REFRESH_INTERVAL = 2
 
 def bytes_to_gb_str(val):
     return f"{format(val / 1000**3, '.2f')} GB"
@@ -20,7 +23,7 @@ def get_cpu_info():
         "cpu_model": platform.processor() if platform.processor != "" else "N/A", # An empty string is returned if the value cannot be determined.
         "logical_cpus": psutil.cpu_count(),
         "physical_cpus": psutil.cpu_count(logical=False),
-        "cpu_usage": psutil.cpu_percent(interval=1),
+        "cpu_usage": psutil.cpu_percent(),
         "cpu_freq": psutil.cpu_freq().current, # can cause errors if None
     }
 
@@ -30,7 +33,7 @@ def format_cpu_data(cpu_data):
         "Logical CPU Count": cpu_data['logical_cpus'],
         "Physical CPU Count": cpu_data['physical_cpus'],
         "CPU Usage": f"{cpu_data['cpu_usage']}%",
-        "CPU Frequency": f"{cpu_data['cpu_freq']} MHz"
+        "CPU Frequency": f"{cpu_data['cpu_freq']:.2f} MHz"
     }
 
 ## MEMORY INFO
@@ -128,6 +131,7 @@ def format_processes_data(proc_data):
 
     return proc_info
 
+# COLLECT, FORMAT AND DISPLAY DATA
 def print_data(system, info_data):
     print(f'\n########## {system} ##########')
     if isinstance(info_data ,list):
@@ -142,20 +146,42 @@ def print_data(system, info_data):
 
     print('#########################')
 
-def main():
-    sys_info = get_system_info()
-    cpu_info = get_cpu_info()
-    mem_info = get_memory_info()
-    disk_info = get_disk_info()
-    net_info = get_network_info()
-    proc_info = get_processes_info()
+def print_data_dict(data_dict):
+    
+    for key, value in data_dict.items():
+        print_data(key, value)
 
-    print_data("System", sys_info)
-    print_data("CPU", format_cpu_data(cpu_info))
-    print_data("Memory", format_memory_data(mem_info))
-    print_data("Disk", format_disk_data(disk_info))
-    print_data("Network", format_network_data(net_info))
-    print_data("Processes", format_processes_data(proc_info))
+def collect_data():
+    return {
+        "System": get_system_info(),
+        "CPU": get_cpu_info(),
+        "Memory": get_memory_info(),
+        "Disk": get_disk_info(),
+        "Network": get_network_info(),
+        "Processes": get_processes_info()
+    }
+
+def format_data(data_dict):
+    return {
+        "System": data_dict['System'],
+        "CPU": format_cpu_data(data_dict['CPU']),
+        "Memory": format_memory_data(data_dict['Memory']),
+        "Disk": format_disk_data(data_dict['Disk']),
+        "Network": format_network_data(data_dict['Network']),
+        "Processes": format_processes_data(data_dict['Processes'])
+    }
+
+def main():
+    try:
+        while True:
+            raw_data = collect_data()
+            formatted_data = format_data(raw_data)
+            subprocess.run(['clear'])
+            print_data_dict(formatted_data)
+
+            time.sleep(REFRESH_INTERVAL)
+    except KeyboardInterrupt:
+        print("\n Manually stopped monitoring")
 
 if __name__ == "__main__":
     main()
