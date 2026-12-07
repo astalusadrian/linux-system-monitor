@@ -1,9 +1,11 @@
 import platform
-import psutil    
+import psutil
+import time  
 
 def bytes_to_gb_str(val):
-    return f'{format(val / 1000**3, '.2f')} GB'
+    return f"{format(val / 1000**3, '.2f')} GB"
 
+## SYSTEM INFO
 def get_system_info():
     return {
         "OS": platform.system(),
@@ -12,13 +14,14 @@ def get_system_info():
         "Python version": platform.python_version()
     }
 
+## CPU INFO
 def get_cpu_info():
     return {
-        "cpu_model": platform.processor(),
+        "cpu_model": platform.processor(), # can be empty?
         "logical_cpus": psutil.cpu_count(),
         "physical_cpus": psutil.cpu_count(logical=False),
         "cpu_usage": psutil.cpu_percent(interval=1),
-        "cpu_freq": psutil.cpu_freq().current,
+        "cpu_freq": psutil.cpu_freq().current, # can cause errors if None
     }
 
 def format_cpu_data(cpu_data):
@@ -30,6 +33,7 @@ def format_cpu_data(cpu_data):
         "CPU Frequency": f"{cpu_data['cpu_freq']} MHz"
     }
 
+## MEMORY INFO
 def get_memory_info():
     mem_data = psutil.virtual_memory()
     return {
@@ -49,6 +53,7 @@ def format_memory_data(mem_data):
         "Free": bytes_to_gb_str(mem_data['free'])
     }
 
+## DISK INFO
 def get_disk_info():
     disk_data = psutil.disk_usage('/')
     return {
@@ -66,6 +71,7 @@ def format_disk_data(disk_data):
         "Percent": f"{disk_data['percent']}%"
     }
 
+## NETWORK INFO
 def get_network_info():
     network_data = psutil.net_io_counters()
     return {
@@ -80,10 +86,61 @@ def format_network_data(net_data):
         "Bytes Received": f"{net_data['bytes_recv']} bytes"
     }
 
-def print_data(system, info_dict):
+## PROC INFO
+def get_processes_info():
+    processes = []
+
+    for proc in psutil.process_iter():
+        try:
+            proc.cpu_percent(interval=None)
+            
+            processes.append(proc)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+    time.sleep(1)
+
+    proc_data = []
+    for proc in processes:
+        try:
+            proc_data.append({
+                'pid': proc.pid,
+                'name': proc.name(),
+                'cpu_usage': proc.cpu_percent(interval=None),
+                'memory_usage': proc.memory_info().rss
+            })
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+    return sorted(proc_data, key=lambda x:x['cpu_usage'], reverse=True)
+
+
+def format_processes_data(proc_data):
+    proc_data = proc_data[:10]
+    proc_info = []
+
+    for proc in proc_data:
+        proc_info.append({
+            "PID": proc['pid'],
+            "Name": proc['name'],
+            "CPU Usage": f"{proc['cpu_usage']}%",
+            "Memory Usage": f"{proc['memory_usage']} bytes"
+        })
+
+    return proc_info
+
+def print_data(system, info_data):
     print(f'\n########## {system} ##########')
-    for key, value in info_dict.items():
-        print(f'- {key}: {value}')
+    if type(info_data) is list:
+        for info_dict in info_data:
+            dict_str = ''
+            for key, value in info_dict.items():
+                dict_str += f'| {key}: {value} |'
+            print(dict_str)
+    else:
+        for key, value in info_data.items():
+            print(f'- {key}: {value}')
+
     print('#########################')
 
 
@@ -93,14 +150,14 @@ def main():
     mem_info = get_memory_info()
     disk_info = get_disk_info()
     net_info = get_network_info()
+    proc_info = get_processes_info()
 
     print_data("System", sys_info)
     print_data("CPU", format_cpu_data(cpu_info))
     print_data("Memory", format_memory_data(mem_info))
     print_data("Disk", format_disk_data(disk_info))
     print_data("Network", format_network_data(net_info))
-
+    print_data("Processes", format_processes_data(proc_info))
 
 if __name__ == "__main__":
     main()
-    
