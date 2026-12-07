@@ -17,7 +17,7 @@ def get_system_info():
 ## CPU INFO
 def get_cpu_info():
     return {
-        "cpu_model": platform.processor(), # can be empty?
+        "cpu_model": platform.processor() if platform.processor != "" else "N/A", # An empty string is returned if the value cannot be determined.
         "logical_cpus": psutil.cpu_count(),
         "physical_cpus": psutil.cpu_count(logical=False),
         "cpu_usage": psutil.cpu_percent(interval=1),
@@ -141,7 +141,6 @@ def print_data(system, info_data):
             print(f'- {key}: {value}')
 
     print('#########################')
-
 
 def main():
     sys_info = get_system_info()
