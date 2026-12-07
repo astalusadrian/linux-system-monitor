@@ -114,7 +114,6 @@ def get_processes_info():
 
     return sorted(proc_data, key=lambda x:x['cpu_usage'], reverse=True)
 
-
 def format_processes_data(proc_data):
     proc_data = proc_data[:10]
     proc_info = []
@@ -123,15 +122,15 @@ def format_processes_data(proc_data):
         proc_info.append({
             "PID": proc['pid'],
             "Name": proc['name'],
-            "CPU Usage": f"{proc['cpu_usage']}%",
-            "Memory Usage": f"{proc['memory_usage']} bytes"
+            "CPU Usage": f"{proc['cpu_usage']:.1f}%",
+            "Memory Usage": f"{proc['memory_usage'] / 1024**2:.2f} MB"
         })
 
     return proc_info
 
 def print_data(system, info_data):
     print(f'\n########## {system} ##########')
-    if type(info_data) is list:
+    if isinstance(info_data ,list):
         for info_dict in info_data:
             dict_str = ''
             for key, value in info_dict.items():
