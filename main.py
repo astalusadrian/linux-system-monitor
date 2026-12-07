@@ -75,18 +75,21 @@ def format_disk_data(disk_data):
     }
 
 ## NETWORK INFO
-def get_network_info():
+def get_network_info(prev_network_data):
     network_data = psutil.net_io_counters()
     return {
         "bytes_sent": network_data.bytes_sent,
         "bytes_recv": network_data.bytes_recv,
-
+        "download_bytes": 0 if prev_network_data['received'] is None else (network_data.bytes_recv - prev_network_data['received']) / REFRESH_INTERVAL,
+        "upload_bytes": 0 if prev_network_data['received'] is None else (network_data.bytes_sent - prev_network_data['sent']) / REFRESH_INTERVAL
     }
 
 def format_network_data(net_data):
     return {
-        "Bytes Sent": f"{net_data['bytes_sent']} bytes",
-        "Bytes Received": f"{net_data['bytes_recv']} bytes"
+        "Bytes Sent": f"{net_data['bytes_sent'] / 1000:.2f} KB",
+        "Bytes Received": f"{net_data['bytes_recv'] / 1000:.2f} KB",
+        "Download Speed": "Calculating..." if net_data['download_bytes'] == 0 else f"{net_data['download_bytes'] / 1000:.2f} KB/s",
+        "Upload Speed": "Calculating..." if net_data['upload_bytes'] == 0 else f"{net_data['upload_bytes'] / 1000:.2f} KB/s"
     }
 
 ## PROC INFO
@@ -151,13 +154,13 @@ def print_data_dict(data_dict):
     for key, value in data_dict.items():
         print_data(key, value)
 
-def collect_data():
+def collect_data(prev_network_data):
     return {
         "System": get_system_info(),
         "CPU": get_cpu_info(),
         "Memory": get_memory_info(),
         "Disk": get_disk_info(),
-        "Network": get_network_info(),
+        "Network": get_network_info(prev_network_data),
         "Processes": get_processes_info()
     }
 
@@ -172,12 +175,19 @@ def format_data(data_dict):
     }
 
 def main():
+    prev_network_data = {
+        'sent': None,
+        'received': None
+    }
     try:
         while True:
-            raw_data = collect_data()
+            raw_data = collect_data(prev_network_data)
             formatted_data = format_data(raw_data)
             subprocess.run(['clear'])
             print_data_dict(formatted_data)
+
+            prev_network_data['sent'] = raw_data['Network']['bytes_sent']
+            prev_network_data['received'] = raw_data['Network']['bytes_recv']
 
             time.sleep(REFRESH_INTERVAL)
     except KeyboardInterrupt:
